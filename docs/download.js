@@ -22,14 +22,19 @@
         const version = release.tag_name.slice(1);
         if (!Array.isArray(release.assets)) return;
         for (const { button, suffix } of targets) {
-          const name = `TeamConsole_${version}_${suffix}`;
-          const expected = `https://github.com/${repository}/releases/download/${release.tag_name}/${name}`;
-          const asset = release.assets.find(item => item.name === name && item.state === 'uploaded' && item.browser_download_url === expected);
-          if (asset) {
-            button.href = expected;
-            button.dataset.version = version;
-            const label = button.querySelector('[data-version-label]');
-            if (label) label.textContent = version;
+          if (version.localeCompare(button.dataset.version, undefined, { numeric: true }) < 0) continue;
+          // Releases before the rename are TeamConsole_…; the new name wins when both exist.
+          for (const prefix of ['JPConsole', 'TeamConsole']) {
+            const name = `${prefix}_${version}_${suffix}`;
+            const expected = `https://github.com/${repository}/releases/download/${release.tag_name}/${name}`;
+            const asset = release.assets.find(item => item.name === name && item.state === 'uploaded' && item.browser_download_url === expected);
+            if (asset) {
+              button.href = expected;
+              button.dataset.version = version;
+              const label = button.querySelector('[data-version-label]');
+              if (label) label.textContent = version;
+              break;
+            }
           }
         }
         checkedAt = Date.now();
