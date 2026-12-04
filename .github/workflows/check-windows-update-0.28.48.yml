@@ -1,0 +1,17 @@
+name: Verify Windows 0.28.48 automatic update
+on:
+  push:
+    branches: [verify/windows-update-0.28.48]
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify isolated 0.28.47 baseline and live terminal
+        run: node qa/windows-update-0.28.48.mjs
