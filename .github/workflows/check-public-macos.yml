@@ -26,7 +26,7 @@ jobs:
           app="$PWD/installed/JPConsole.app"
           codesign --verify --strict --deep "$app"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = 0.28.47
-          lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/team-console"
+          lipo "$app/Contents/MacOS/team-console" -verify_arch x86_64 arm64
           mkdir config
           CT_CONFIG_DIR="$PWD/config" CT_TEST=macos-prerequisites CT_TEST_OUT="$PWD/result.json" CT_PYTHON=/usr/bin/false "$app/Contents/MacOS/team-console"
           python3 -c 'import json; r=json.load(open("result.json")); print(r); assert r["ready"] and r["installAvailable"]'
