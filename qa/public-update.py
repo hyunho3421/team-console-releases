@@ -19,7 +19,7 @@ base = "https://github.com/hyunho3421/team-console-releases/releases"
 sp.run(["curl", "-fsSL", "--retry", "3", base + "/download/v0.28.45/JPConsole_0.28.45_universal.app.tar.gz", "-o", "old.tgz"], check=True)
 assert hashlib.sha256(Path("old.tgz").read_bytes()).hexdigest() == "4bd9fc8cb8ee5a561de1f377bb04d77eeb3da998ba7e1d418ad9ce617aa1967c"
 sp.run(["tar", "-xzf", "old.tgz", "-C", "app"], check=True)
-app = root / "app/JPConsole.app"
+app = (root / "app/JPConsole.app").resolve()
 binary = app / "Contents/MacOS/team-console"
 old_hash = hashlib.sha256(binary.read_bytes()).hexdigest()
 members = [dict(id=str(uuid.uuid4()),name="ct-mac-"+role,role=role,provider="claude",runtime="macos") for role in ("lead","worker")]
