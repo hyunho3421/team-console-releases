@@ -13,7 +13,7 @@ Windows·WSL·macOS에서 Claude·Codex 세션을 함께 관리하는 데스크�
 - [0.28.45 macOS Apple Silicon·Intel 공용 설치파일](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.45/JPConsole_0.28.45_universal.dmg)
 - [0.28.45 macOS SHA-256 체크섬](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.45/JPConsole_0.28.45_universal.dmg.sha256)
 
-Windows 0.28.47은 설치파일로 직접 배포합니다. 기존 앱의 자동 업데이트 채널은 0.28.45를 제공합니다.
+Windows 0.28.47은 앱에서 **업데이트하고 다시 시작**을 선택하거나 위 설치파일을 실행해 받을 수 있습니다. macOS 직접 설치용으로는 0.28.45 공용 DMG를 제공합니다.
 
 ## 설치하기
 
