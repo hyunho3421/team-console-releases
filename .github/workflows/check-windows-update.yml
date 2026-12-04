@@ -1,0 +1,15 @@
+name: Verify public Windows update
+on:
+  push:
+    branches: [verify/windows-update-0.28.47]
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install 0.28.45 and accept the stable update
+        shell: pwsh
+        run: ./qa/windows-update.ps1
