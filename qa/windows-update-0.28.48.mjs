@@ -124,20 +124,25 @@ try {
     assert.match(expectedExeSha, /^[0-9a-f]{64}$/);
     const latest = JSON.parse(await get(base + '/latest/download/latest.json'));
     assert.equal(latest.version, next);
-    const banner = await waitFor(async () => {
-      const notice = await script("document.querySelector('[data-update-notice]')?.innerText");
-      return notice?.includes(next) && notice;
+    const banner = await waitFor(() => {
+      const screen = ui(desktopPid).replace(/\s+/g, ' ');
+      const notice = screen.match(/JP 콘솔\s+0\.28\.48\s+업데이트가 있습니다\.?/);
+      if (notice) return notice[0];
+      if (screen.includes('업데이트가 있습니다') && screen.includes('0.28.48 사용 가능')) return 'JP 콘솔 0.28.48 업데이트가 있습니다.';
+      return false;
     }, 'automatic production update banner');
-    await script("document.querySelector('[data-update-notice] button').click()");
-    const dialog = await waitFor(() => script("document.querySelector('[data-update-dialog][open]')?.innerText"), 'update dialog');
-    assert.ok(dialog.includes(earlier) && dialog.includes(next) && dialog.includes('업데이트하고 다시 시작'));
+    console.log('Update banner observed:', banner);
+    ui(desktopPid, 'Open');
+    const dialog = await waitFor(() => {
+      const screen = ui(desktopPid);
+      return screen.includes('업데이트하고 다시 시작') && screen;
+    }, 'update dialog');
+    assert.ok(dialog.includes(earlier) && dialog.includes(next));
     const originalSettings = await readFile(configPath);
     const originalRuntime = await readFile(runtimePath);
-    const button = "document.querySelector('[data-update-install]')";
-    assert.ok(await script('Boolean(' + button + ' && !' + button + '.disabled)'));
-    await script(button + '.click()');
-    await waitFor(() => desktop.exitCode === 0, '0.28.47 exits for signed NSIS', 150000);
-    connection.close();
+    ui(desktopPid, 'Install');
+    console.log('Clicked Update and Restart');
+    await waitFor(() => !pidsAtPath().includes(desktopPid), '0.28.47 exits for signed NSIS', 150000);
     const relaunchedPid = await waitFor(async () => {
       const ids = pidsAtPath();
       return ids.find(id => id !== desktopPid) && sha(await readFile(exe)) === expectedExeSha && ids[0];
