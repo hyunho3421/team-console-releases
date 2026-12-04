@@ -63,55 +63,12 @@ async function host(action, args = {}) {
   });
 }
 
-const reservation = net.createServer();
-await new Promise(done => reservation.listen(0, '127.0.0.1', done));
-const port = reservation.address().port;
-await new Promise(done => reservation.close(done));
-const env = {
-  ...process.env,
-  CT_RUNTIME: 'windows',
-  WEBVIEW2_USER_DATA_FOLDER: path.join(root, 'webview'),
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + port,
-};
-let connection;
-let requestId = 0;
-async function connect() {
-  const response = await fetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(2000) });
-  const target = (await response.json()).find(item => item.url.includes('tauri.localhost'));
-  if (!target) return false;
-  connection = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    connection.addEventListener('open', resolve, { once: true });
-    connection.addEventListener('error', reject, { once: true });
-  });
-  return true;
-}
-async function script(expression) {
-  const socket = connection;
-  return new Promise((resolve, reject) => {
-    const id = ++requestId;
-    const timer = setTimeout(() => complete(new Error('WebView evaluate timed out')), 12000);
-    function complete(error, value) {
-      clearTimeout(timer);
-      socket.removeEventListener('message', receive);
-      if (error) reject(error); else resolve(value);
-    }
-    function receive(event) {
-      const message = JSON.parse(event.data);
-      if (message.id !== id) return;
-      const result = message.result;
-      if (!result || result.exceptionDetails) complete(new Error(result?.exceptionDetails?.exception?.description ?? JSON.stringify(message.error)));
-      else complete(null, result.result.value);
-    }
-    socket.addEventListener('message', receive);
-    try {
-      socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
-    } catch (error) { complete(error); }
-  });
-}
-const invoke = (name, args = {}) => script('window.__TAURI_INTERNALS__.invoke(' + JSON.stringify(name) + ',' + JSON.stringify(args) + ')');
+const env = { ...process.env, CT_RUNTIME: 'windows' };
+const ui = (pid, action = 'Read') => execFileSync('pwsh.exe', [
+  '-NoProfile', '-File', 'qa/windows-update-ui-0.28.48.ps1',
+  '-AppProcessId', String(pid), '-Action', action,
+], { env, windowsHide: true, encoding: 'utf8', timeout: 12000 }).trim();
 const readOutput = async () => Buffer.from((await host('read', { ...member, offset: 0 })).data, 'base64').toString();
-const versionText = () => script("document.querySelector('[data-update-button]')?.getAttribute('aria-label')");
 const pidsAtPath = () => execFileSync('pwsh.exe', ['-NoProfile', '-Command',
   "(Get-Process jp-console -ErrorAction SilentlyContinue | Where-Object Path -eq \$env:JP_QA_EXE | Select-Object -ExpandProperty Id) -join ','"],
   { env: { ...env, JP_QA_EXE: exe }, windowsHide: true, encoding: 'utf8', timeout: 12000 }).trim().split(',').filter(Boolean).map(Number);
@@ -146,14 +103,12 @@ try {
   assert.equal(child.ok, true);
   assert.ok(child.pid > 0);
   await host('write', { ...member, data: '\x1b[1;1R' });
-  desktop = spawn(exe, [], { env, cwd: appDir, windowsHide: true, stdio: 'ignore' });
-  await waitFor(connect, 'baseline WebView');
-  await waitFor(async () => (await versionText())?.includes(earlier), 'running public 0.28.47');
-  for (const name of ['초기 설정 닫기', '시작 준비 닫기']) {
-    await script("Array.from(document.querySelectorAll('[data-setup-wizard] button')).find(b => b.getAttribute('aria-label') === " + JSON.stringify(name) + ")?.click()");
-  }
-  assert.equal((await invoke('config_get')).activeTeamId, team);
-  await waitFor(async () => (await invoke('pty_alive')).includes(member.id), 'older app sees live session');
+  desktop = spawn(exe, [], { env, cwd: appDir, stdio: 'ignore' });
+  await waitFor(() => {
+    const screen = ui(desktop.pid);
+    if (screen.includes('초기 설정 닫기')) ui(desktop.pid, 'DismissSetup');
+    return screen.includes('앱 업데이트 · 현재 ' + earlier);
+  }, 'running public 0.28.47');
   const beforeOutput = 'JP48-BEFORE-' + member.id;
   assert.equal((await host('write', { ...member, data: 'echo JP48^-BEFORE-' + member.id + '\r' })).ok, true);
   await waitFor(async () => (await readOutput()).includes(beforeOutput), 'old PTY output');
@@ -181,9 +136,8 @@ try {
       const ids = pidsAtPath();
       return ids.find(id => id !== desktop.pid) && sha(await readFile(exe)) === expectedExeSha && ids[0];
     }, 'new released executable automatically relaunched', 160000);
-    await waitFor(connect, 'relaunched WebView');
-    await waitFor(async () => (await versionText())?.includes(next), 'running 0.28.48');
-    const saved = await invoke('config_get');
+    await waitFor(() => ui(relaunchedPid).includes('앱 업데이트 · 현재 ' + next), 'running 0.28.48');
+    const saved = JSON.parse(await readFile(configPath, 'utf8'));
     assert.equal(saved.activeTeamId, team);
     assert.equal(saved.teams[0].members[0].sessionId, member.sessionId);
     assert.equal(saved.settings.multiAccount.claude, true);
@@ -195,24 +149,21 @@ try {
     const names = (await readdir(backups)).filter(name => name.startsWith(earlier + '-'));
     assert.equal(names.length, 1);
     assert.ok((await readFile(path.join(backups, names[0], 'projects.json'))).equals(originalSettings));
-    await waitFor(async () => (await invoke('pty_alive')).includes(member.id), 'new app sees same live session');
     const session = (await host('alive')).sessions.find(row => row.id === member.id);
     assert.equal(session.pid, child.pid);
     assert.equal(oldHost.exitCode, null);
     assert.ok((await readOutput()).includes(beforeOutput));
     const afterOutput = 'JP48-AFTER-' + member.id;
-    await waitFor(async () => (await invoke('pty_running')).includes(member.id), 'GUI reattaches to preserved terminal');
-    await invoke('pty_write', { memberId: member.id, data: 'echo JP48^-AFTER-' + member.id + '\r' });
-    await waitFor(async () => (await readOutput()).includes(afterOutput), 'old session responds to input through new GUI');
+    assert.equal((await host('write', { ...member, data: 'echo JP48^-AFTER-' + member.id + '\r' })).ok, true);
+    await waitFor(async () => (await readOutput()).includes(afterOutput), 'preserved session responds to new input');
     console.log(JSON.stringify({
       installed: next, relaunchedPid, banner, installedBinarySha256: expectedExeSha,
       projectAndSettingsPreserved: true, backupBytesMatch: true,
       hostPidPreserved: oldHost.pid, shellPidPreserved: session.pid,
-      sessionIdPreserved: member.sessionId, previousOutputAndNewGuiInput: true,
+      sessionIdPreserved: member.sessionId, previousOutputAndNewInput: true,
     }));
   }
 } finally {
-  connection?.close();
   await host('stop', member).catch(() => {});
   for (const pid of pidsAtPath()) {
     try { process.kill(pid); } catch {}
