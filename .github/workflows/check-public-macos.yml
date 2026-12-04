@@ -28,7 +28,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = 0.28.47
           lipo "$app/Contents/MacOS/team-console" -verify_arch x86_64 arm64
           mkdir config
-          CT_CONFIG_DIR="$PWD/config" CT_TEST=macos-prerequisites CT_TEST_OUT="$PWD/result.json" CT_PYTHON=/usr/bin/false "$app/Contents/MacOS/team-console"
+          PATH=/usr/bin:/bin:/usr/sbin:/sbin CT_RUNTIME=macos CT_CONFIG_DIR="$PWD/config" CT_TEST=macos-prerequisites CT_TEST_OUT="$PWD/result.json" CT_PYTHON=/usr/bin/python3 "$app/Contents/MacOS/team-console" || { cat result.json; exit 1; }
           python3 -c 'import json; r=json.load(open("result.json")); print(r); assert r["ready"] and r["installAvailable"]'
           curl -fsSL --retry 3 "$base/JPConsole_0.28.47_universal.app.tar.gz" -o update.tgz
           echo '31f2c2bfecb22761be4b39c57395edc084eef1a9d0a3cde107e8c31379b79e96  update.tgz' | shasum -a 256 -c -
