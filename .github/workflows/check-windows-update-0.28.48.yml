@@ -13,5 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Verify isolated 0.28.47 baseline and live terminal
-        run: node qa/windows-update-0.28.48.mjs
+      - name: Install and verify the production update on hosted Windows
+        env:
+          JP_EXPECTED_EXE_SHA256: '2025b40142d9b9909f1b2d5907e549990fe9c869cfe4984c9fb90c6de28cdaa6'
+        run: node qa/windows-update-0.28.48.mjs production

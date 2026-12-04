@@ -1,5 +1,6 @@
 param([int]$AppProcessId, [ValidateSet('Start','Read','DismissSetup','Open','Install')][string]$Action, [string]$Executable)
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 if ($Action -eq 'Start') {
     (Start-Process -FilePath $Executable -PassThru).Id
     return
