@@ -1,5 +1,9 @@
-param([int]$AppProcessId, [ValidateSet('Read','DismissSetup','Open','Install')][string]$Action)
+param([int]$AppProcessId, [ValidateSet('Start','Read','DismissSetup','Open','Install')][string]$Action, [string]$Executable)
 $ErrorActionPreference = 'Stop'
+if ($Action -eq 'Start') {
+    (Start-Process -FilePath $Executable -PassThru).Id
+    return
+}
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $automation = [System.Windows.Automation.AutomationElement]
 $matchPid = [System.Windows.Automation.PropertyCondition]::new($automation::ProcessIdProperty, $AppProcessId)

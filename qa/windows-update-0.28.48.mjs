@@ -96,23 +96,29 @@ assert.equal(sha(await readFile(exe)), '92645af53b9eb9190fc59a7cf8605bd1493bd581
 const hostExe = path.join(hostDir, 'isolated-session-host.exe');
 await copyFile(exe, hostExe);
 const oldHost = spawn(hostExe, ['--session-host', descriptor], { env, cwd: appDir, windowsHide: true, stdio: 'ignore' });
-let desktop;
+let desktopPid;
 try {
   await waitFor(async () => (await host('ping')).ok, 'baseline host');
   const child = await host('start', { ...member, program: process.env.ComSpec, args: ['/d','/q'], cwd: project, cols: 90, rows: 27 });
   assert.equal(child.ok, true);
   assert.ok(child.pid > 0);
   await host('write', { ...member, data: '\x1b[1;1R' });
-  desktop = spawn(exe, [], { env, cwd: appDir, stdio: 'ignore' });
+  desktopPid = Number(execFileSync('pwsh.exe', ['-NoProfile', '-File', 'qa/windows-update-ui-0.28.48.ps1', '-Action', 'Start', '-Executable', exe], { env, encoding: 'utf8', timeout: 12000 }).trim());
+  console.log(JSON.stringify({ desktopPid, oldHostPid: oldHost.pid }));
+  let lastScreen = '';
   await waitFor(() => {
-    const screen = ui(desktop.pid);
-    if (screen.includes('초기 설정 닫기')) ui(desktop.pid, 'DismissSetup');
+    const screen = ui(desktopPid);
+    if (screen !== lastScreen) {
+      lastScreen = screen;
+      console.log('Window controls:', screen.split('\n').slice(0, 35).join(' | '));
+    }
+    if (screen.includes('초기 설정 닫기')) ui(desktopPid, 'DismissSetup');
     return screen.includes('앱 업데이트 · 현재 ' + earlier);
   }, 'running public 0.28.47');
   const beforeOutput = 'JP48-BEFORE-' + member.id;
   assert.equal((await host('write', { ...member, data: 'echo JP48^-BEFORE-' + member.id + '\r' })).ok, true);
   await waitFor(async () => (await readOutput()).includes(beforeOutput), 'old PTY output');
-  console.log(JSON.stringify({ baseline: earlier, baselineGuiPid: desktop.pid, hostPid: oldHost.pid, shellPid: child.pid, conversation: member.sessionId }));
+  console.log(JSON.stringify({ baseline: earlier, baselineGuiPid: desktopPid, hostPid: oldHost.pid, shellPid: child.pid, conversation: member.sessionId }));
   if (production) {
     const expectedExeSha = process.env.JP_EXPECTED_EXE_SHA256;
     assert.match(expectedExeSha, /^[0-9a-f]{64}$/);
@@ -134,7 +140,7 @@ try {
     connection.close();
     const relaunchedPid = await waitFor(async () => {
       const ids = pidsAtPath();
-      return ids.find(id => id !== desktop.pid) && sha(await readFile(exe)) === expectedExeSha && ids[0];
+      return ids.find(id => id !== desktopPid) && sha(await readFile(exe)) === expectedExeSha && ids[0];
     }, 'new released executable automatically relaunched', 160000);
     await waitFor(() => ui(relaunchedPid).includes('앱 업데이트 · 현재 ' + next), 'running 0.28.48');
     const saved = JSON.parse(await readFile(configPath, 'utf8'));
