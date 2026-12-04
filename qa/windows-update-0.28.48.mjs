@@ -143,10 +143,10 @@ try {
     ui(desktopPid, 'Install');
     console.log('Clicked Update and Restart');
     await waitFor(() => !pidsAtPath().includes(desktopPid), '0.28.47 exits for signed NSIS', 150000);
-    const relaunchedPid = await waitFor(async () => {
-      const ids = pidsAtPath();
-      return ids.find(id => id !== desktopPid) && sha(await readFile(exe)) === expectedExeSha && ids[0];
-    }, 'new released executable automatically relaunched', 160000);
+    const relaunchedPid = await waitFor(() => pidsAtPath().find(id => id !== desktopPid), 'automatic relaunch', 160000);
+    const installedSha = sha(await readFile(exe));
+    console.log(JSON.stringify({ relaunchedPid, installedSha, expectedExeSha }));
+    assert.equal(installedSha, expectedExeSha, 'Installed file must match the EXE extracted from the signed NSIS');
     await waitFor(() => ui(relaunchedPid).includes('앱 업데이트 · 현재 ' + next), 'running 0.28.48');
     const saved = JSON.parse(await readFile(configPath, 'utf8'));
     assert.equal(saved.activeTeamId, team);

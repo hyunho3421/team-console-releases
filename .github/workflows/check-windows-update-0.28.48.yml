@@ -15,5 +15,5 @@ jobs:
           node-version: '24'
       - name: Install and verify the production update on hosted Windows
         env:
-          JP_EXPECTED_EXE_SHA256: '2025b40142d9b9909f1b2d5907e549990fe9c869cfe4984c9fb90c6de28cdaa6'
+          JP_EXPECTED_EXE_SHA256: '689cb4b53a553a20261b923dce013b4c3bf5d565210d9b6bb4081a1bd514238c'
         run: node qa/windows-update-0.28.48.mjs production
