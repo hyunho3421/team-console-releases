@@ -7,13 +7,13 @@ Windows·WSL·macOS에서 Claude·Codex 세션을 함께 관리하는 데스크�
 **[설치파일 다운로드 페이지](https://hyunho3421.github.io/team-console-releases/)** — Windows와 macOS 버튼을 구분해 설치파일을 받을 수 있습니다.
 
 - [정식 버전별 변경 내용과 설치파일](https://github.com/hyunho3421/team-console-releases/releases)
-- [0.28.48 Windows x64 설치파일](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.48/JPConsole_0.28.48_x64-setup.exe)
-- [0.28.48 Windows SHA-256 체크섬](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.48/JPConsole_0.28.48_x64-setup.exe.sha256)
+- [0.28.49 Windows x64 설치파일](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.49/JPConsole_0.28.49_x64-setup.exe)
+- [0.28.49 Windows SHA-256 체크섬](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.49/JPConsole_0.28.49_x64-setup.exe.sha256)
 
 - [0.28.48 macOS Apple Silicon·Intel 공용 설치파일](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.48/JPConsole_0.28.48_universal.dmg)
 - [0.28.48 macOS SHA-256 체크섬](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.48/JPConsole_0.28.48_universal.dmg.sha256)
 
-Windows와 macOS 앱에서 **업데이트하고 다시 시작**을 선택하거나 위 설치파일로 0.28.48을 받을 수 있습니다.
+Windows 앱에서 **업데이트하고 다시 시작**을 선택하거나 위 설치파일로 0.28.49를 받을 수 있습니다. macOS 설치파일은 0.28.48입니다.
 
 ## 설치하기
 
