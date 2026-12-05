@@ -35,3 +35,12 @@ jobs:
           mkdir update && tar -xzf update.tgz -C update
           codesign --verify --strict --deep update/JPConsole.app
           cmp "$app/Contents/MacOS/team-console" update/JPConsole.app/Contents/MacOS/team-console
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run the previous public app through a signed production update
+        run: |
+          brew list tmux >/dev/null 2>&1 || brew install tmux
+          python -m pip install PyYAML==6.0.3
+          python qa/public-update.py
