@@ -1,0 +1,21 @@
+name: Verify Windows 0.28.50 update
+on:
+  push:
+    branches: [verify/windows-update-0.28.50]
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify the public installer on hosted Windows
+        env:
+          JP_UPDATE_PHASE: candidate
+          JP_EXPECTED_INSTALLER_SHA256: 'b3872e8e263dfe327ac3fdf12c9fa09f77e0e1bcbc878d4715fbff421ad0ffd1'
+          JP_EXPECTED_EXE_SHA256: '78629860f3e9753372b6a2c23c268ba7deb904a404f99f4ce6dd04753ea76d07'
+        run: node qa/windows-update-0.28.50.mjs
