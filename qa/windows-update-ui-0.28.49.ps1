@@ -22,7 +22,7 @@ foreach ($button in $elements) {
     if ($button.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button -or !$button.Current.IsEnabled) { continue }
     $name = $button.Current.Name
     if (($Action -eq 'DismissSetup' -and $name -eq '초기 설정 닫기') -or
-        ($Action -eq 'Open' -and $name -like '앱 업데이트 · 현재 0.28.47*') -or
+        ($Action -eq 'Open' -and $name -like '앱 업데이트 · 현재 0.28.48*') -or
         ($Action -eq 'Install' -and $name -eq '업데이트하고 다시 시작')) {
         $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
         return

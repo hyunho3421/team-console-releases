@@ -9,11 +9,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 assert.equal(process.platform, 'win32');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
-const production = process.argv[2] === 'production';
-const earlier = '0.28.47';
-const next = '0.28.48';
+const earlier = '0.28.48';
+const next = '0.28.49';
 const base = 'https://github.com/hyunho3421/team-console-releases/releases';
-const root = await mkdtemp(path.join(process.env.RUNNER_TEMP, 'jp48-update-'));
+const root = await mkdtemp(path.join(process.env.RUNNER_TEMP, 'jp49-update-'));
 const appDir = path.join(root, 'app');
 const exe = path.join(appDir, 'jp-console.exe');
 const profile = path.join(process.env.APPDATA, 'com.teamconsole.app');
@@ -46,6 +45,26 @@ async function get(url) {
   return Buffer.from(await response.arrayBuffer());
 }
 
+const latest = JSON.parse(await get(base + '/latest/download/latest.json'));
+assert.ok([earlier, next].includes(latest.version), 'Unexpected production feed version: ' + latest.version);
+const production = latest.version === next;
+const asset = 'JPConsole_' + next + '_x64-setup.exe';
+const assetUrl = base + '/download/v' + next + '/' + asset;
+const manifest = production ? latest : JSON.parse(await get(base + '/download/v' + next + '/latest-windows.json'));
+assert.equal(manifest.version, next);
+assert.equal(manifest.platforms['windows-x86_64'].url, assetUrl);
+const signature = (await get(assetUrl + '.sig')).toString().trim();
+assert.ok(signature);
+assert.equal(manifest.platforms['windows-x86_64'].signature, signature);
+const expectedInstallerSha = process.env.JP_EXPECTED_INSTALLER_SHA256;
+const expectedExeSha = process.env.JP_EXPECTED_EXE_SHA256;
+assert.match(expectedInstallerSha, /^[0-9a-f]{64}$/);
+assert.match(expectedExeSha, /^[0-9a-f]{64}$/);
+const installer = await get(assetUrl);
+assert.equal(sha(installer), expectedInstallerSha);
+assert.equal((await get(assetUrl + '.sha256')).toString().trim(), expectedInstallerSha + '  ' + asset);
+console.log(JSON.stringify({ production, feedVersion: latest.version, installerSha256: expectedInstallerSha }));
+
 async function host(action, args = {}) {
   const info = JSON.parse(await readFile(descriptor, 'utf8'));
   return new Promise((resolve, reject) => {
@@ -65,7 +84,7 @@ async function host(action, args = {}) {
 
 const env = { ...process.env, CT_RUNTIME: 'windows' };
 const ui = (pid, action = 'Read') => execFileSync('pwsh.exe', [
-  '-NoProfile', '-File', 'qa/windows-update-ui-0.28.48.ps1',
+  '-NoProfile', '-File', 'qa/windows-update-ui-0.28.49.ps1',
   '-AppProcessId', String(pid), '-Action', action,
 ], { env, windowsHide: true, encoding: 'utf8', timeout: 12000 }).trim();
 const readOutput = async () => Buffer.from((await host('read', { ...member, offset: 0 })).data, 'base64').toString();
@@ -89,10 +108,10 @@ await writeFile(sentinel, projectProof);
 
 const oldInstaller = path.join(root, 'previous.exe');
 const previous = await get(base + '/download/v' + earlier + '/JPConsole_' + earlier + '_x64-setup.exe');
-assert.equal(sha(previous), '16a8782e0e0aab8297c8ec92d3efef9f25060158f2062c53496feffd682ee4cc');
+assert.equal(sha(previous), '45e748226312cc01ae33b18721965d9ee2f20c7d7794c9c1058ad966c5662b3f');
 await writeFile(oldInstaller, previous);
 execFileSync(oldInstaller, ['/S', '/D=' + appDir], { windowsVerbatimArguments: true, timeout: 150000 });
-assert.equal(sha(await readFile(exe)), '92645af53b9eb9190fc59a7cf8605bd1493bd581a5ee0bd75c29b4f0a76495cd');
+assert.equal(sha(await readFile(exe)), '689cb4b53a553a20261b923dce013b4c3bf5d565210d9b6bb4081a1bd514238c');
 const hostExe = path.join(hostDir, 'isolated-session-host.exe');
 await copyFile(exe, hostExe);
 const oldHost = spawn(hostExe, ['--session-host', descriptor], { env, cwd: appDir, windowsHide: true, stdio: 'ignore' });
@@ -103,7 +122,7 @@ try {
   assert.equal(child.ok, true);
   assert.ok(child.pid > 0);
   await host('write', { ...member, data: '\x1b[1;1R' });
-  desktopPid = Number(execFileSync('pwsh.exe', ['-NoProfile', '-File', 'qa/windows-update-ui-0.28.48.ps1', '-Action', 'Start', '-Executable', exe], { env, encoding: 'utf8', timeout: 12000 }).trim());
+  desktopPid = Number(execFileSync('pwsh.exe', ['-NoProfile', '-File', 'qa/windows-update-ui-0.28.49.ps1', '-Action', 'Start', '-Executable', exe], { env, encoding: 'utf8', timeout: 12000 }).trim());
   console.log(JSON.stringify({ desktopPid, oldHostPid: oldHost.pid }));
   let lastScreen = '';
   await waitFor(() => {
@@ -114,21 +133,20 @@ try {
     }
     if (screen.includes('초기 설정 닫기')) ui(desktopPid, 'DismissSetup');
     return screen.includes('앱 업데이트 · 현재 ' + earlier);
-  }, 'running public 0.28.47');
-  const beforeOutput = 'JP48-BEFORE-' + member.id;
-  assert.equal((await host('write', { ...member, data: 'echo JP48^-BEFORE-' + member.id + '\r' })).ok, true);
+  }, 'running public 0.28.48');
+  const beforeOutput = 'JP49-BEFORE-' + member.id;
+  assert.equal((await host('write', { ...member, data: 'echo JP49^-BEFORE-' + member.id + '\r' })).ok, true);
   await waitFor(async () => (await readOutput()).includes(beforeOutput), 'old PTY output');
   console.log(JSON.stringify({ baseline: earlier, baselineGuiPid: desktopPid, hostPid: oldHost.pid, shellPid: child.pid, conversation: member.sessionId }));
+  let banner;
+  let originalSettings;
+  let originalRuntime;
   if (production) {
-    const expectedExeSha = process.env.JP_EXPECTED_EXE_SHA256;
-    assert.match(expectedExeSha, /^[0-9a-f]{64}$/);
-    const latest = JSON.parse(await get(base + '/latest/download/latest.json'));
-    assert.equal(latest.version, next);
-    const banner = await waitFor(() => {
+    banner = await waitFor(() => {
       const screen = ui(desktopPid).replace(/\s+/g, ' ');
-      const notice = screen.match(/JP 콘솔\s+0\.28\.48\s+업데이트가 있습니다\.?/);
+      const notice = screen.match(/JP 콘솔\s+0\.28\.49\s+업데이트가 있습니다\.?/);
       if (notice) return notice[0];
-      if (screen.includes('업데이트가 있습니다') && screen.includes('0.28.48 사용 가능')) return 'JP 콘솔 0.28.48 업데이트가 있습니다.';
+      if (screen.includes('업데이트가 있습니다') && screen.includes('0.28.49 사용 가능')) return 'JP 콘솔 0.28.49 업데이트가 있습니다.';
       return false;
     }, 'automatic production update banner');
     console.log('Update banner observed:', banner);
@@ -138,42 +156,57 @@ try {
       return screen.includes('업데이트하고 다시 시작') && screen;
     }, 'update dialog');
     assert.ok(dialog.includes(earlier) && dialog.includes(next));
-    const originalSettings = await readFile(configPath);
-    const originalRuntime = await readFile(runtimePath);
+    originalSettings = await readFile(configPath);
+    originalRuntime = await readFile(runtimePath);
     ui(desktopPid, 'Install');
     console.log('Clicked Update and Restart');
-    await waitFor(() => !pidsAtPath().includes(desktopPid), '0.28.47 exits for signed NSIS', 150000);
-    const relaunchedPid = await waitFor(() => pidsAtPath().find(id => id !== desktopPid), 'automatic relaunch', 160000);
-    const installedSha = sha(await readFile(exe));
-    console.log(JSON.stringify({ relaunchedPid, installedSha, expectedExeSha }));
-    assert.equal(installedSha, expectedExeSha, 'Installed file must match the EXE extracted from the signed NSIS');
-    await waitFor(() => ui(relaunchedPid).includes('앱 업데이트 · 현재 ' + next), 'running 0.28.48');
-    const saved = JSON.parse(await readFile(configPath, 'utf8'));
-    assert.equal(saved.activeTeamId, team);
-    assert.equal(saved.teams[0].members[0].sessionId, member.sessionId);
-    assert.equal(saved.settings.multiAccount.claude, true);
-    assert.equal(saved.settings.wikiEnabled, false);
-    assert.equal(await readFile(sentinel, 'utf8'), projectProof);
-    assert.ok((await readFile(configPath)).equals(originalSettings));
-    assert.ok((await readFile(runtimePath)).equals(originalRuntime));
+  } else {
+    originalSettings = await readFile(configPath);
+    originalRuntime = await readFile(runtimePath);
+    process.kill(desktopPid);
+    await waitFor(() => !pidsAtPath().includes(desktopPid), 'baseline GUI exit');
+    const candidate = path.join(root, 'candidate.exe');
+    await writeFile(candidate, installer);
+    execFileSync(candidate, ['/S', '/UPDATE', '/R', '/D=' + appDir], {
+      windowsVerbatimArguments: true, stdio: 'ignore', timeout: 150000,
+    });
+    console.log('Ran the public candidate NSIS in update and restart mode');
+  }
+  await waitFor(() => !pidsAtPath().includes(desktopPid), '0.28.48 exits for signed NSIS', 150000);
+  const relaunchedPid = await waitFor(() => pidsAtPath().find(id => id !== desktopPid), 'automatic relaunch', 160000);
+  const installedSha = sha(await readFile(exe));
+  console.log(JSON.stringify({ relaunchedPid, installedSha, expectedExeSha }));
+  assert.equal(installedSha, expectedExeSha, 'Installed file must match the EXE extracted from the signed NSIS');
+  await waitFor(() => ui(relaunchedPid).includes('앱 업데이트 · 현재 ' + next), 'running 0.28.49');
+  const saved = JSON.parse(await readFile(configPath, 'utf8'));
+  assert.equal(saved.activeTeamId, team);
+  assert.equal(saved.teams[0].members[0].sessionId, member.sessionId);
+  assert.equal(saved.settings.multiAccount.claude, true);
+  assert.equal(saved.settings.wikiEnabled, false);
+  assert.equal(await readFile(sentinel, 'utf8'), projectProof);
+  assert.ok((await readFile(configPath)).equals(originalSettings));
+  assert.ok((await readFile(runtimePath)).equals(originalRuntime));
+  if (production) {
     const backups = path.join(profile, 'updates', 'backups');
     const names = (await readdir(backups)).filter(name => name.startsWith(earlier + '-'));
     assert.equal(names.length, 1);
     assert.ok((await readFile(path.join(backups, names[0], 'projects.json'))).equals(originalSettings));
-    const session = (await host('alive')).sessions.find(row => row.id === member.id);
-    assert.equal(session.pid, child.pid);
-    assert.equal(oldHost.exitCode, null);
-    assert.ok((await readOutput()).includes(beforeOutput));
-    const afterOutput = 'JP48-AFTER-' + member.id;
-    assert.equal((await host('write', { ...member, data: 'echo JP48^-AFTER-' + member.id + '\r' })).ok, true);
-    await waitFor(async () => (await readOutput()).includes(afterOutput), 'preserved session responds to new input');
-    console.log(JSON.stringify({
-      installed: next, relaunchedPid, banner, installedBinarySha256: expectedExeSha,
-      projectAndSettingsPreserved: true, backupBytesMatch: true,
-      hostPidPreserved: oldHost.pid, shellPidPreserved: session.pid,
-      sessionIdPreserved: member.sessionId, previousOutputAndNewInput: true,
-    }));
+    assert.ok((await readFile(path.join(backups, names[0], 'runtime.json'))).equals(originalRuntime));
   }
+  const session = (await host('alive')).sessions.find(row => row.id === member.id);
+  assert.equal(session.pid, child.pid);
+  assert.equal(oldHost.exitCode, null);
+  assert.ok((await readOutput()).includes(beforeOutput));
+  const afterOutput = 'JP49-AFTER-' + member.id;
+  assert.equal((await host('write', { ...member, data: 'echo JP49^-AFTER-' + member.id + '\r' })).ok, true);
+  await waitFor(async () => (await readOutput()).includes(afterOutput), 'preserved session responds to new input');
+  console.log(JSON.stringify({
+    mode: production ? 'production-updater' : 'candidate-nsis', installed: next,
+    relaunchedPid, banner, installedBinarySha256: expectedExeSha,
+    projectAndSettingsPreserved: true, ...(production ? { backupBytesMatch: true } : {}),
+    hostPidPreserved: oldHost.pid, shellPidPreserved: session.pid,
+    sessionIdPreserved: member.sessionId, previousOutputAndNewInput: true,
+  }));
 } finally {
   await host('stop', member).catch(() => {});
   for (const pid of pidsAtPath()) {
