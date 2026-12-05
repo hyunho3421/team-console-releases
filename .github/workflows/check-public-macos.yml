@@ -1,0 +1,37 @@
+name: Verify published macOS installer
+on:
+  push:
+    branches: [verify/macos-0.28.50]
+permissions:
+  contents: read
+jobs:
+  intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - name: Install and run the public candidate on Intel
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          cd "$RUNNER_TEMP"
+          base=https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.50-mac-rc.1
+          curl -fsSL --retry 3 "$base/JPConsole_0.28.50_universal.dmg" -o candidate.dmg
+          echo 'c0074e42ebff8794a5ef6aa46f8e0ecd14fd783ea19c0ad16eaeee756a064f11  candidate.dmg' | shasum -a 256 -c -
+          mkdir mounted installed
+          hdiutil verify candidate.dmg
+          hdiutil attach candidate.dmg -readonly -nobrowse -mountpoint "$PWD/mounted"
+          ditto mounted/JPConsole.app installed/JPConsole.app
+          hdiutil detach mounted
+          app="$PWD/installed/JPConsole.app"
+          codesign --verify --strict --deep "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = 0.28.50
+          lipo "$app/Contents/MacOS/team-console" -verify_arch x86_64 arm64
+          mkdir config
+          PATH=/usr/bin:/bin:/usr/sbin:/sbin CT_RUNTIME=macos CT_CONFIG_DIR="$PWD/config" CT_TEST=macos-prerequisites CT_TEST_OUT="$PWD/result.json" CT_PYTHON=/usr/bin/python3 "$app/Contents/MacOS/team-console" || { cat result.json; exit 1; }
+          python3 -c 'import json; r=json.load(open("result.json")); print(r); assert r["ready"] and r["installAvailable"]'
+          curl -fsSL --retry 3 "$base/JPConsole_0.28.50_universal.app.tar.gz" -o update.tgz
+          echo 'addb08185aa9393e91f80fce8c047bc352ebe1ab8d203d3733c4423a308fcd1f  update.tgz' | shasum -a 256 -c -
+          mkdir update && tar -xzf update.tgz -C update
+          codesign --verify --strict --deep update/JPConsole.app
+          cmp "$app/Contents/MacOS/team-console" update/JPConsole.app/Contents/MacOS/team-console
