@@ -7,13 +7,13 @@ Windows·WSL·macOS에서 Claude·Codex 세션을 함께 관리하는 데스크�
 **[설치파일 다운로드 페이지](https://hyunho3421.github.io/team-console-releases/)** — Windows와 macOS 버튼을 구분해 설치파일을 받을 수 있습니다.
 
 - [정식 버전별 변경 내용과 설치파일](https://github.com/hyunho3421/team-console-releases/releases)
-- [0.28.50 Windows x64 설치파일](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.50/JPConsole_0.28.50_x64-setup.exe)
-- [0.28.50 Windows SHA-256 체크섬](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.50/JPConsole_0.28.50_x64-setup.exe.sha256)
+- [0.28.51 Windows x64 설치파일](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.51/JPConsole_0.28.51_x64-setup.exe)
+- [0.28.51 Windows SHA-256 체크섬](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.51/JPConsole_0.28.51_x64-setup.exe.sha256)
 
 - [0.28.50 macOS Apple Silicon·Intel 공용 설치파일](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.50/JPConsole_0.28.50_universal.dmg)
 - [0.28.50 macOS SHA-256 체크섬](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.50/JPConsole_0.28.50_universal.dmg.sha256)
 
-Windows와 macOS 앱에서 **업데이트하고 다시 시작**을 선택해 0.28.50으로 올릴 수 있습니다.
+Windows 앱에서 **업데이트하고 다시 시작**을 선택해 0.28.51로 올릴 수 있습니다. macOS 공용 설치파일은 0.28.50입니다.
 
 ## 설치하기
 
