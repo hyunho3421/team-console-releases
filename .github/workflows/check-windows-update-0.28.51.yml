@@ -15,7 +15,7 @@ jobs:
           node-version: '24'
       - name: Verify the public installer on hosted Windows
         env:
-          JP_UPDATE_PHASE: candidate
+          JP_UPDATE_PHASE: production
           JP_EXPECTED_INSTALLER_SHA256: '602d03961ebfa1d0a64732876847ccb875715c9f07d0e7396664f40c4c5f4771'
           JP_EXPECTED_EXE_SHA256: 'a822ca8d309a3eb2aea0d406f8165c6c9c5433fe338f2bea0d4de1aab2cd0fce'
         run: node qa/windows-update-0.28.51.mjs
