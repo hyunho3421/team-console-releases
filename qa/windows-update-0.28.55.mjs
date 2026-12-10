@@ -185,7 +185,7 @@ try {
   const relaunchedPid = await waitFor(() => pidsAtPath().find(id => id !== desktopPid), 'automatic relaunch', 160000);
   const installedSha = sha(await readFile(exe));
   console.log(JSON.stringify({ relaunchedPid, installedSha, expectedExeSha }));
-  assert.equal(installedSha, expectedExeSha, 'Installed file must match the release EXE used to build the signed NSIS');
+  assert.equal(installedSha, expectedExeSha, 'Installed file must match the EXE extracted from the signed NSIS');
   await waitFor(() => ui(relaunchedPid).includes('앱 업데이트 · 현재 ' + next), 'running 0.28.55');
   const helpers = path.join(profile, 'windows', 'helpers-' + next);
   const listRequest = JSON.stringify({jsonrpc:'2.0', id:1, method:'tools/list', params:{}}) + '\n';
