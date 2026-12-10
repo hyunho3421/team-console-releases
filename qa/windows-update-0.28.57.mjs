@@ -49,24 +49,49 @@ async function get(url) {
 const latest = JSON.parse(await get(base + '/latest/download/latest.json'));
 assert.ok([earlier, next].includes(latest.version), 'Unexpected production feed version: ' + latest.version);
 const phase = process.env.JP_UPDATE_PHASE;
-assert.ok(['candidate','production'].includes(phase));
+assert.ok(['draft', 'candidate', 'production'].includes(phase));
+const draft = phase === 'draft';
 const production = phase === 'production';
 assert.equal(latest.version, production ? next : earlier, 'The current production feed must match the test phase');
 const asset = 'JPConsole_' + next + '_x64-setup.exe';
 const assetUrl = base + '/download/v' + next + '/' + asset;
-const manifest = production ? latest : JSON.parse(await get(base + '/download/v' + next + '/latest.json'));
-assert.equal(manifest.version, next);
-assert.equal(manifest.platforms['windows-x86_64'].url, assetUrl);
-const signature = (await get(assetUrl + '.sig')).toString().trim();
+const assetApi = 'https://api.github.com/repos/hyunho3421/team-console-releases';
+const { JP_DRAFT_TOKEN: draftToken, ...runnerEnv } = process.env;
+async function draftGet(route, accept) {
+  assert.ok(draftToken, 'Draft download requires the repository workflow token');
+  const response = await fetch(assetApi + route, {
+    headers: { Accept: accept, Authorization: 'Bearer ' + draftToken },
+    signal: AbortSignal.timeout(90000),
+  });
+  assert.equal(response.status, 200, route);
+  return Buffer.from(await response.arrayBuffer());
+}
+let readAsset = suffix => get(assetUrl + suffix);
+if (draft) {
+  const metadata = JSON.parse(await draftGet('/releases/477467456', 'application/vnd.github+json'));
+  assert.ok(metadata.draft && metadata.prerelease);
+  assert.equal(metadata.tag_name, 'v' + next);
+  readAsset = suffix => {
+    const item = metadata.assets.find(row => row.name === asset + suffix);
+    assert.ok(item && item.state === 'uploaded');
+    return draftGet('/releases/assets/' + item.id, 'application/octet-stream');
+  };
+}
+const signature = (await readAsset('.sig')).toString().trim();
 assert.ok(signature);
-assert.equal(manifest.platforms['windows-x86_64'].signature, signature);
+if (!draft) {
+  const manifest = production ? latest : JSON.parse(await get(base + '/download/v' + next + '/latest.json'));
+  assert.equal(manifest.version, next);
+  assert.equal(manifest.platforms['windows-x86_64'].url, assetUrl);
+  assert.equal(manifest.platforms['windows-x86_64'].signature, signature);
+}
 const expectedInstallerSha = process.env.JP_EXPECTED_INSTALLER_SHA256;
 const expectedExeSha = process.env.JP_EXPECTED_EXE_SHA256;
 assert.match(expectedInstallerSha, /^[0-9a-f]{64}$/);
 assert.match(expectedExeSha, /^[0-9a-f]{64}$/);
-const installer = await get(assetUrl);
+const installer = await readAsset('');
 assert.equal(sha(installer), expectedInstallerSha);
-assert.equal((await get(assetUrl + '.sha256')).toString().trim(), expectedInstallerSha + '  ' + asset);
+assert.equal((await readAsset('.sha256')).toString().trim(), expectedInstallerSha + '  ' + asset);
 console.log(JSON.stringify({ production, feedVersion: latest.version, installerSha256: expectedInstallerSha }));
 
 async function host(action, args = {}) {
@@ -86,7 +111,7 @@ async function host(action, args = {}) {
   });
 }
 
-const env = { ...process.env, CT_RUNTIME: 'windows' };
+const env = { ...runnerEnv, CT_RUNTIME: 'windows' };
 const ui = (pid, action = 'Read') => execFileSync('pwsh.exe', [
   '-NoProfile', '-File', 'qa/windows-update-ui-0.28.57.ps1',
   '-AppProcessId', String(pid), '-Action', action,
@@ -179,7 +204,7 @@ try {
     execFileSync(candidate, ['/S', '/UPDATE', '/R', '/D=' + appDir], {
       windowsVerbatimArguments: true, stdio: 'ignore', timeout: 150000,
     });
-    console.log('Ran the public candidate NSIS in update and restart mode');
+    console.log('Ran the candidate NSIS in update and restart mode');
   }
   await waitFor(() => !pidsAtPath().includes(desktopPid), '0.28.56 exits for signed NSIS', 150000);
   const relaunchedPid = await waitFor(() => pidsAtPath().find(id => id !== desktopPid), 'automatic relaunch', 160000);
@@ -230,7 +255,7 @@ try {
   assert.equal((await host('write', { ...member, data: 'echo JP57^-AFTER-' + member.id + '\r' })).ok, true);
   await waitFor(async () => (await readOutput()).includes(afterOutput), 'preserved session responds to new input');
   console.log(JSON.stringify({
-    mode: production ? 'production-updater' : 'candidate-nsis', installed: next,
+    mode: production ? 'production-updater' : draft ? 'draft-nsis' : 'candidate-nsis', installed: next,
     relaunchedPid, banner, installedBinarySha256: expectedExeSha,
     projectAndSettingsPreserved: true, ...(production ? { backupBytesMatch: true } : {}),
     hostPidPreserved: oldHost.pid, shellPidPreserved: session.pid,
