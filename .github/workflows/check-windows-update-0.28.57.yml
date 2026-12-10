@@ -17,5 +17,5 @@ jobs:
         env:
           JP_UPDATE_PHASE: ${{ github.ref_name == 'verify/windows-update-0.28.57' && 'production' || 'candidate' }}
           JP_EXPECTED_INSTALLER_SHA256: 'e8f09f97f7f1c0578a984e99696ec5b91ec2b5cd07339640157212d23f990785'
-          JP_EXPECTED_EXE_SHA256: '74b61959d06a3382f316b94780ecab73cb4e8d1b3cd059c6453994341da7667c'
+          JP_EXPECTED_EXE_SHA256: 'aa5d292c51ac58d43c1b3cadf70b0f50c3747e01bd075b08b8861552fb8db855'
         run: node qa/windows-update-0.28.57.mjs
