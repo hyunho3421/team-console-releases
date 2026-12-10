@@ -1,0 +1,21 @@
+name: Verify Windows 0.28.57 update
+on:
+  push:
+    branches: [verify/windows-candidate-0.28.57, verify/windows-update-0.28.57]
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify the public installer on hosted Windows
+        env:
+          JP_UPDATE_PHASE: ${{ github.ref_name == 'verify/windows-update-0.28.57' && 'production' || 'candidate' }}
+          JP_EXPECTED_INSTALLER_SHA256: 'e8f09f97f7f1c0578a984e99696ec5b91ec2b5cd07339640157212d23f990785'
+          JP_EXPECTED_EXE_SHA256: '74b61959d06a3382f316b94780ecab73cb4e8d1b3cd059c6453994341da7667c'
+        run: node qa/windows-update-0.28.57.mjs
