@@ -1,0 +1,23 @@
+name: Verify Windows 0.28.59 draft
+on:
+  push:
+    branches: [verify/windows-draft-0.28.59]
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify the staged installer on hosted Windows
+        env:
+          JP_UPDATE_PHASE: 'draft'
+          JP_DRAFT_TOKEN: ${{ github.token }}
+          JP_EXPECTED_INSTALLER_SHA256: 'c220ec21656b870e4248c12708b943d0b7b3cc5d6681648656a5100503d6a638'
+        run: node qa/windows-update-0.28.59.mjs
