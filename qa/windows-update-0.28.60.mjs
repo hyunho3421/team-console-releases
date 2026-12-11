@@ -68,7 +68,7 @@ async function draftGet(route, accept) {
 }
 let readAsset = suffix => get(assetUrl + suffix);
 if (draft) {
-  const metadata = JSON.parse(await draftGet('/releases/477755467', 'application/vnd.github+json'));
+  const metadata = JSON.parse(await draftGet('/releases/477922951', 'application/vnd.github+json'));
   assert.ok(metadata.draft && metadata.prerelease);
   assert.equal(metadata.tag_name, 'v' + next);
   readAsset = suffix => {
