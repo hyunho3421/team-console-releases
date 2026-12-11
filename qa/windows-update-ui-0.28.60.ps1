@@ -24,6 +24,17 @@ foreach ($button in $elements) {
     if (($Action -eq 'Stats' -and $name -eq '통계') -or ($Action -eq 'DismissSetup' -and $name -eq '초기 설정 닫기') -or
         ($Action -eq 'Open' -and $name -eq '업데이트') -or
         ($Action -eq 'Install' -and $name -eq '업데이트하고 다시 시작')) {
+        if ($Action -eq 'Stats') {
+            $pattern = $null
+            if ($button.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
+                $pattern.Expand()
+            } else {
+                $button.SetFocus()
+                Add-Type -AssemblyName System.Windows.Forms
+                [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            }
+            return
+        }
         $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
         return
     }
