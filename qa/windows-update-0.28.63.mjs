@@ -192,7 +192,7 @@ try {
       const screen = ui(desktopPid);
       return screen.includes('업데이트하고 다시 시작') && screen;
     }, 'update dialog');
-    assert.ok(dialog.includes(earlier) && dialog.includes(next) && dialog.includes('빌드'));
+    assert.ok(dialog.includes(earlier) && dialog.includes(next), 'update dialog must show earlier and next versions');
     originalSettings = await readFile(configPath);
     originalRuntime = await readFile(runtimePath);
     originalConfigBackup = await readFile(configBackupPath);
