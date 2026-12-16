@@ -54,10 +54,18 @@ jobs:
           curl -fsSL --retry 3 https://github.com/tmux/tmux/releases/download/3.8a/tmux-3.8a.tar.gz -o tmux.tgz
           echo 'fabf29af2d69e2760f3d07aed912f281907290a25ec4459e31e4b8cff154d0c9  tmux.tgz' | shasum -a 256 -c -
           tar -xzf tmux.tgz
-          cd tmux-3.8a
-          PKG_CONFIG_PATH="$prefix/lib/pkgconfig" CPPFLAGS="-I$prefix/include" LDFLAGS="-L$prefix/lib" ./configure --prefix="$prefix"
+          curl -fsSL --retry 3 https://github.com/JuliaStrings/utf8proc/archive/refs/tags/v2.12.0.tar.gz -o utf8proc.tgz
+          echo 'f564011d38b2888d583d510b08e69ffa15aa117155db1b9b49ef1dfe1fa25111  utf8proc.tgz' | shasum -a 256 -c -
+          tar -xzf utf8proc.tgz
+          cd utf8proc-2.12.0
+          make -j4 libutf8proc.a
+          cp libutf8proc.a "$prefix/lib/"
+          cp utf8proc.h "$prefix/include/"
+          cd ../tmux-3.8a
+          PKG_CONFIG_PATH="$prefix/lib/pkgconfig" CPPFLAGS="-I$prefix/include" LDFLAGS="-L$prefix/lib" ./configure --enable-utf8proc --prefix="$prefix"
           make -j4 install
           "$prefix/bin/tmux" -V
+          ln -s "$prefix/bin/tmux" /usr/local/bin/tmux
           echo "$prefix/bin" >> "$GITHUB_PATH"
       - name: Prepare Python
         run: python -m pip install PyYAML==6.0.3
