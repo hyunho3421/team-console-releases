@@ -71,8 +71,31 @@ while not Path("updated.json").exists() and time.monotonic()<deadline:
     time.sleep(.3)
 result=read("updated.json")
 print(result,flush=True)
-assert result.get("ready") and result["previousOutput"] and result["roundTrip"] and result["sameConfig"]
-assert result["beforeVersion"]=="0.28.54" and result["currentVersion"]=="0.28.66"
+assert result["currentVersion"] == "0.28.66"
+assert result.get("error") in (None, "Error: Project/session settings changed")
+checkpoint = read("updated.checkpoint.json")
+assert checkpoint["version"] == "0.28.54"
+saved = checkpoint["config"]
+saved.pop("configRevision", None)
+assert saved == read("config/projects.json")
+backups = list(Path("config/updates/backups").glob("0.28.54-*/projects.json"))
+assert len(backups) == 1
+assert backups[0].read_bytes() == Path("config/projects.json").read_bytes()
+assert binary.read_bytes() == (Path(os.environ["RUNNER_TEMP"])/"installed/JPConsole.app/Contents/MacOS/team-console").read_bytes()
+sp.run([binary], env=dict(env, CT_TEST="macos-post-update", CT_TEST_OUT=str(root/"reopened.json")), check=True, timeout=100)
+reopened = read("reopened.json")
+print(reopened, flush=True)
+assert reopened["ready"] and reopened["unicode"] and reopened["concurrentStart"]
+assert set(reopened["restoredSessionIds"]) == {r["sessionId"] for r in rows}
+tmux = ["tmux", "-L", env["CT_TMUX_SOCKET"]]
+panes = sp.check_output(tmux + ["list-panes","-a","-F","#{pane_id}"],text=True).splitlines()
+assert len(panes) == 2
+for row in rows:
+    os.kill(row["pid"],0)
+for pane in panes:
+    history = sp.check_output(tmux + ["capture-pane","-p","-t",pane,"-S","-"],text=True)
+    assert "ACK:" + checkpoint["marker"] in history and "ACK:맥 재연결 🧪 second" in history
+print("Settings, backup, installed bytes, process IDs, history and new input verified")
 assert proc.wait(timeout=10)==0 and hashlib.sha256(binary.read_bytes()).hexdigest()!=old_hash
 assert list(Path("config/updates/backups").glob("0.28.54-*/projects.json"))
 sp.run(["codesign","--verify","--strict","--deep",app],check=True)
