@@ -62,7 +62,7 @@ jobs:
           cp libutf8proc.a "$prefix/lib/"
           cp utf8proc.h "$prefix/include/"
           cd ../tmux-3.8a
-          PKG_CONFIG_PATH="$prefix/lib/pkgconfig" CPPFLAGS="-I$prefix/include" LDFLAGS="-L$prefix/lib" ./configure --enable-utf8proc --prefix="$prefix"
+          PKG_CONFIG_PATH="$prefix/lib/pkgconfig" CPPFLAGS="-I$prefix/include" LDFLAGS="-L$prefix/lib" ./configure --enable-utf8proc --disable-jemalloc --prefix="$prefix"
           make -j4 install
           "$prefix/bin/tmux" -V
           ln -s "$prefix/bin/tmux" /usr/local/bin/tmux
