@@ -39,8 +39,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Run the previous public app through a signed production update
+      - name: Prepare tmux from the runner's Homebrew installation
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
         run: |
           brew list tmux >/dev/null 2>&1 || brew install tmux
-          python -m pip install PyYAML==6.0.3
-          python qa/public-update.py
+          tmux -V
+      - name: Prepare Python
+        run: python -m pip install PyYAML==6.0.3
+      - name: Verify the signed production update and preserved sessions
+        run: python -u qa/public-update.py

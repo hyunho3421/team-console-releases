@@ -1,4 +1,5 @@
 """Check the Mac release using only public artifacts in a disposable hosted runner."""
+import atexit
 import hashlib
 import json
 import os
@@ -48,6 +49,7 @@ shim.chmod(0o755)
 Path("commands/codex").write_text("#!/bin/sh\nexit 1\n")
 Path("commands/codex").chmod(0o755)
 env = dict(os.environ, CT_CONFIG_DIR=str(root/"config"), CT_TMUX_SOCKET="jp-"+tid, CT_RUNTIME="macos", CT_CLAUDE_DIR=str(root/"roles"), CT_CODEX_AGENT_DIR=str(root/"codex/agents"), CT_AGENT_BACKUP_DIR=str(root/"backups"), TC_MAILBOX_DIR=str(root/"mail"), TC_CODEX_DIR=str(root/"codex"), CODEX_HOME=str(root/"codex"), CLAUDE_CONFIG_DIR=str(root/"roles"), CT_PYTHON=sys.executable, PATH=str(root/"commands")+":"+os.environ["PATH"])
+atexit.register(sp.run, ["tmux", "-L", env["CT_TMUX_SOCKET"], "kill-server"], check=False)
 def read(name): return json.loads(Path(name).read_text())
 env.update(CT_TEST="macos-persist", CT_TEST_OUT=str(root/"start.json"))
 p=sp.run([binary], env=env, timeout=120)
@@ -64,7 +66,7 @@ env.update(CT_TEST="macos-update", CT_TEST_OUT=str(root/"updated.json"))
 for k,v in env.items():
     if k.startswith(("CT_","TC_")) or k in ("PATH","CLAUDE_CONFIG_DIR","CODEX_HOME"):
         sp.run(["launchctl","setenv",k,v],check=True)
-proc=sp.Popen([binary],env=env)
+proc=sp.Popen([binary],env=env,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
 deadline=time.monotonic()+185
 while not Path("updated.json").exists() and time.monotonic()<deadline:
     for r in rows: os.kill(r["pid"],0)
