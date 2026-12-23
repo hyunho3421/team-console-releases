@@ -10,10 +10,10 @@ Windows·WSL·macOS에서 Claude·Codex 세션을 함께 관리하는 데스크�
 - [0.28.76 Windows x64 설치파일](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.76/JPConsole_0.28.76_x64-setup.exe)
 - [0.28.76 Windows SHA-256 체크섬](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.76/JPConsole_0.28.76_x64-setup.exe.sha256)
 
-- [0.28.66 macOS Apple Silicon·Intel 공용 설치파일](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.66/JPConsole_0.28.66_universal.dmg)
-- [0.28.66 macOS SHA-256 체크섬](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.66/JPConsole_0.28.66_universal.dmg.sha256)
+- [0.28.76 macOS Apple Silicon·Intel 공용 설치파일](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.76/JPConsole_0.28.76_universal.dmg)
+- [0.28.76 macOS SHA-256 체크섬](https://github.com/hyunho3421/team-console-releases/releases/download/v0.28.76/JPConsole_0.28.76_universal.dmg.sha256)
 
-Windows 앱에서 **업데이트하고 다시 시작**을 선택해 0.28.76로 올릴 수 있습니다. macOS 최신 버전은 0.28.66입니다.
+Windows와 macOS 앱에서 **업데이트하고 다시 시작**을 선택해 0.28.76으로 올릴 수 있습니다.
 
 ## 설치하기
 
